@@ -40,7 +40,7 @@ jobs:
       - name: Download original build dependencies
         uses: ./.github/actions/download-externals-action
       - name: Build debug APK
-        run: ./gradlew assembleNomapNonalyticsFullDebug --stacktrace
+        run: ./gradlew assembleNomapNonalyticsPlayDebug --stacktrace
       - name: Collect APK
         run: |
           mkdir -p dist
