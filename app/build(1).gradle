@@ -1,0 +1,361 @@
+plugins {
+    id 'com.github.kt3k.coveralls' version '2.8.2'
+    id 'com.gladed.androidgitversion' version '0.4.14'
+}
+
+apply plugin: 'com.android.application'
+
+apply plugin: 'kotlin-android'
+
+apply plugin: 'kotlin-kapt'
+
+apply plugin: 'org.ajoberstar.grgit'
+
+apply from: 'buildtools/ColoredOutput.gradle'
+
+apply from: 'buildtools/jacoco.gradle'
+
+apply from: 'buildtools/SentryProperties.gradle'
+
+apply from: 'buildtools/checksums.gradle'
+
+apply from: 'buildtools/external.gradle'
+
+apply from: 'buildtools/screenshots.gradle'
+
+apply from: 'buildtools/preprocess_resources.gradle'
+
+def runProguardInDebug = false
+def isRunningOnCI = System.getenv("CI") == "true"
+
+final BUILD_DATE = new Date().toZonedDateTime().toEpochSecond()
+
+base {
+    archivesName = "androidautoidrive-${androidGitVersion.name()}"
+}
+android {
+    namespace 'me.hufman.androidautoidrive'
+
+    androidGitVersion {
+        hideBranches = [ 'main' ]
+        // include build number for CI builds, omit for local builds
+        // because local dev commonly involves switching between branches
+        if (isRunningOnCI) {
+            codeFormat = 'MMNNPPXXX'
+        } else {
+            codeFormat = 'MMNNPPXXX'
+        }
+    }
+    defaultConfig {
+        applicationId "com.jarvisdrive.alpha"
+        compileSdk 35
+        minSdkVersion 23
+        targetSdkVersion 36
+        multiDexEnabled false
+        versionCode androidGitVersion.code() + 1
+        versionName "0.1-alpha"
+//        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner 'me.hufman.androidautoidrive.DexOpenerAndroidJUnitRunner'
+        buildConfigField "long", "COMMIT_TIME", ((grgit != null && !androidGitVersion.name().contains("-dirty")) ? grgit.head().dateTime.toEpochSecond() : BUILD_DATE) + "L"
+        manifestPlaceholders = [
+                spotify_api_key: System.env.AndroidAutoIdrive_SpotifyApiKey ? System.env.AndroidAutoIdrive_SpotifyApiKey : AndroidAutoIdrive_SpotifyApiKey,
+                appAuthRedirectScheme: applicationId
+        ]
+
+        // show the Audio Context option for advanced users
+        // Forcing it is only useful for old phones with Android Open Accessory v2 Audio support
+        // because the detection logic for AUDIO_SUPPORTS_USB only guesses based on version
+        buildConfigField "boolean", "MANUAL_AUDIO_CONTEXT", "false"
+
+        // enable async RHMI data updates
+        // big performance improvement, and seemingly doesn't even cause bugs!
+        buildConfigField "boolean", "ASYNC_RHMI_APPLICATION", "true"
+
+        // with custom hackery, the car HMI can accept unsigned resources
+        // if your car has this, set this option to attempt to send these unsigned resources
+        buildConfigField "boolean", "SEND_UNSIGNED_RESOURCES", (System.env.AndroidAutoIdrive_SendUnsignedResources ? System.env.AndroidAutoIdrive_SendUnsignedResources : AndroidAutoIdrive_SendUnsignedResources)
+
+        // show the donation information, which is not allowed in the play store
+        buildConfigField "boolean", "SHOW_DONATION", "true"
+    }
+
+    signingConfigs {
+        release
+    }
+    if (isRunningOnCI) {
+        // configure keystore
+        signingConfigs.release.storeFile = file("../keystore.jks")
+        signingConfigs.release.storePassword = System.getenv("KEYSTORE_PASSWORD")
+        signingConfigs.release.keyAlias = System.getenv("KEYSTORE_ALIAS")
+        signingConfigs.release.keyPassword = System.getenv("KEYSTORE_ALIAS_PASSWORD")
+    }
+
+    sourceSets {
+        main {
+            // split resources into not-nested dirs, per https://stackoverflow.com/a/36214314/169035
+            res.srcDirs += [
+                    "src/main/res",
+                    "src/main/res-facets/music_player",
+                    "src/main/res-facets/tips",
+                    "src/main/res-facets/welcome",
+            ]
+        }
+    }
+
+    buildFeatures {
+        dataBinding true
+        buildConfig true
+    }
+    buildTypes {
+        release {
+            postprocessing {
+                removeUnusedCode true
+                obfuscate false
+                optimizeCode true
+                proguardFile 'proguard-rules.pro'
+            }
+            signingConfig signingConfigs.release
+        }
+        debug {
+            if (runProguardInDebug || isRunningOnCI) {        // make sure to run tests against minified code in CI, but local dev can be fast
+                postprocessing {
+                    removeUnusedCode true
+                    obfuscate false
+                    optimizeCode true
+                    proguardFile 'proguard-rules.pro'
+                }
+            }
+            pseudoLocalesEnabled true
+            enableUnitTestCoverage false
+            enableAndroidTestCoverage false
+        }
+    }
+    bundle {
+        language.enableSplit = false
+    }
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+    testOptions {
+        animationsDisabled = true
+        unitTests {
+            includeAndroidResources = true
+            all {
+                testLogging {
+                    exceptionFormat = 'full'
+                }
+            }
+        }
+    }
+
+    flavorDimensions = ["map", "analytics", "storefront"]
+
+    productFlavors {
+        nonalytics {
+            dimension "analytics"
+        }
+        sentry {
+            dimension "analytics"
+        }
+        nomap {
+            dimension "map"
+        }
+        gmap {
+            dimension "map"
+            // load api keys from ~/.gradle/gradle.properties
+            manifestPlaceholders = [spotify_api_key: System.env.AndroidAutoIdrive_SpotifyApiKey ? System.env.AndroidAutoIdrive_SpotifyApiKey : AndroidAutoIdrive_SpotifyApiKey,
+                                    gmaps_api_key: System.env.AndroidAutoIdrive_GmapsApiKey ? System.env.AndroidAutoIdrive_GmapsApiKey : AndroidAutoIdrive_GmapsApiKey,
+                                    appAuthRedirectScheme: defaultConfig.applicationId]
+        }
+        mapbox {
+            dimension "map"
+            buildConfigField 'String', "MapboxAccessToken", '"' + (System.env.AndroidAutoIdrive_MapboxAccessToken ? System.env.AndroidAutoIdrive_MapboxAccessToken : AndroidAutoIdrive_MapboxAccessToken) + '"'
+        }
+        full {
+            dimension "storefront"
+        }
+        play {
+            dimension "storefront"
+
+            // donation information is not allowed in the play store
+            buildConfigField "boolean", "SHOW_DONATION", "false"
+        }
+    }
+    compileOptions {
+        sourceCompatibility = 1.8
+        targetCompatibility = 1.8
+    }
+    kotlinOptions {
+        jvmTarget = "1.8"
+    }
+
+    def assertGit = tasks.register("assertGitVersionRelease") { doLast {
+        throw new GradleException("Could not load git versionCode for release build, make sure the project is cloned from git")
+    }}
+
+    applicationVariants.configureEach { variant ->
+        if (!variant.buildType.isDebuggable() && variant.mergedFlavor.versionCode == 1) {
+            def assembleTaskName = "assemble${variant.name.capitalize()}"
+            tasks.named(assembleTaskName).configure {
+                dependsOn(assertGit)
+            }
+        }
+    }
+
+    if (!isRunningOnCI) {
+        tasks.register("assertSpotifyApiKey") { doLast {
+            if ((System.env.AndroidAutoIdrive_SpotifyApiKey ? System.env.AndroidAutoIdrive_SpotifyApiKey : AndroidAutoIdrive_SpotifyApiKey) == "invalid") {
+                throw new GradleException("Please configure a Spotify API key in your gradle.properties, or set it to \"unset\" to disable the Spotify functionality\nSee https://bimmergestalt.github.io/AAIdrive/developers")
+            }
+        }}
+        preBuild.dependsOn 'assertSpotifyApiKey'
+
+        tasks.register("assertGmapKey") { doLast {
+            if ((System.env.AndroidAutoIdrive_GmapsApiKey ? System.env.AndroidAutoIdrive_GmapsApiKey : AndroidAutoIdrive_GmapsApiKey) == "unset") {
+                throw new GradleException("Please configure a Google Maps API key in your gradle.properties\nSee https://bimmergestalt.github.io/AAIdrive/developers")
+            }
+        }}
+        applicationVariants.configureEach { variant ->
+            if (variant.name.contains("gmap")) {
+                tasks.named("assemble${variant.name.capitalize()}").configure {
+                    dependsOn 'assertGmapKey'
+                }
+            }
+        }
+
+        tasks.register("assertMapboxKey") { doLast {
+            if ((System.env.AndroidAutoIdrive_MapboxDownloadToken ? System.env.AndroidAutoIdrive_MapboxDownloadToken : AndroidAutoIdrive_MapboxDownloadToken) == "unset") {
+                throw new GradleException("Please configure a secret Mapbox download token in your gradle.properties\nSee https://bimmergestalt.github.io/AAIdrive/developers")
+            }
+            if ((System.env.AndroidAutoIdrive_MapboxAccessToken ? System.env.AndroidAutoIdrive_MapboxAccessToken : AndroidAutoIdrive_MapboxAccessToken) == "unset") {
+                throw new GradleException("Please configure a Mapbox access token in your gradle.properties\nSee https://bimmergestalt.github.io/AAIdrive/developers")
+            }
+        }}
+        applicationVariants.configureEach { variant ->
+            if (variant.name.contains("mapbox")) {
+                tasks.named("assemble${variant.name.capitalize()}").configure {
+                    dependsOn 'assertMapboxKey'
+                }
+            }
+        }
+    }
+}
+
+// compile all the debug variants
+tasks.register('compileDebug') {
+    dependsOn {
+        android.applicationVariants.findAll { it.name.endsWith("Debug") }.collect { variant ->
+            "compile${variant.name.capitalize()}Sources"
+        }
+    }
+}
+
+// lint all the debug variants
+tasks.register('lintDebug') {
+    dependsOn {
+        android.applicationVariants.findAll { it.name.endsWith("Debug") }.collect { variant ->
+            "lint${variant.name.capitalize()}"
+        }
+    }
+}
+
+// unit test all the debug variants
+tasks.register('testDebug') {
+    dependsOn {
+        android.applicationVariants.findAll { it.name.endsWith("Debug") }.collect { variant ->
+            "test${variant.name.capitalize()}UnitTest"
+        }
+    }
+}
+
+// like check, but only with debug variants
+tasks.register('checkDebug') {
+    dependsOn(lintDebug, testDebug)
+}
+
+repositories {
+    maven { url 'https://jitpack.io' }
+}
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlin_coroutines_version"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$kotlin_coroutines_version"
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
+    implementation 'com.google.android.play:feature-delivery:2.1.0' // update for api34
+    implementation 'com.google.android.flexbox:flexbox:3.0.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation "androidx.lifecycle:lifecycle-extensions:$androidx_lifecycle_extensions_version"
+    implementation "androidx.lifecycle:lifecycle-livedata-ktx:2.3.1"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.3.1"
+    implementation 'androidx.recyclerview:recyclerview:1.2.1'
+    implementation 'com.github.wax911:android-emojify:1.5.3'
+    implementation project(path: ':spotify-app-remote')
+    implementation "com.google.code.gson:gson:2.8.6"
+    implementation "com.google.openlocationcode:openlocationcode:1.0.4"
+    implementation "ar.com.hjg:pngj:2.1.0"
+    implementation "androidx.navigation:navigation-dynamic-features-fragment:$androidx_navigation_version"
+    implementation "androidx.navigation:navigation-fragment-ktx:$androidx_navigation_version"
+    implementation "androidx.navigation:navigation-ui-ktx:$androidx_navigation_version"
+    implementation 'net.openid:appauth:0.10.0'
+    implementation "androidx.browser:browser:1.3.0"
+    implementation ('com.adamratzman:spotify-api-kotlin-android:3.8.3') {
+        exclude group: 'org.jetbrains.kotlinx', module: 'kotlinx-coroutines-core'
+    }
+    implementation "com.soywiz.korlibs.korim:korim-android:2.2.0"
+    implementation "com.soywiz.korlibs.korio:korio-android:2.2.0"
+    implementation 'androidx.tracing:tracing:1.1.0'  // https://github.com/android/android-test/issues/1755
+    implementation("io.github.g00fy2:versioncompare:1.5.0")
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation "androidx.arch.core:core-testing:2.2.0"
+    testImplementation "org.mockito:mockito-core:5.10.0"
+    testImplementation 'org.mockito.kotlin:mockito-kotlin:4.1.0'
+    testImplementation 'org.awaitility:awaitility-scala:3.1.5'
+    androidTestImplementation 'androidx.test:core-ktx:1.6.1'
+    androidTestImplementation 'androidx.test:rules:1.6.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.ext:junit-ktx:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-contrib:3.6.1'
+    androidTestImplementation 'androidx.test:monitor:1.7.2'
+    androidTestImplementation "org.mockito:mockito-android:3.4.4"
+    androidTestImplementation 'org.mockito.kotlin:mockito-kotlin:4.1.0'
+    androidTestImplementation 'com.github.tmurakami:dexopener:2.0.5'
+    androidTestImplementation 'org.awaitility:awaitility-scala:3.1.5'
+
+    implementation 'io.bimmergestalt.idriveconnectkit:idriveconnectkit:0.8'
+    implementation 'io.bimmergestalt:IDriveConnectKitAndroid:0.7'
+    testImplementation 'io.bimmergestalt.idriveconnectkit:idriveconnectkit:0.7'
+    androidTestImplementation 'io.bimmergestalt.idriveconnectkit:idriveconnectkit:0.8'
+    androidTestImplementation 'io.bimmergestalt:IDriveConnectKitAndroid:0.7'
+    androidTestImplementation "org.bouncycastle:bcmail-jdk16:1.46"
+    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlin_coroutines_version"
+    testImplementation "org.powermock:powermock-core:2.0.9"
+    testImplementation "org.powermock:powermock-api-mockito2:2.0.9"
+    testImplementation "org.powermock:powermock-module-junit4:2.0.9"
+
+    implementation 'com.luckycatlabs:SunriseSunsetCalculator:1.2'
+    gmapImplementation 'com.google.android.gms:play-services-maps:18.0.2'
+    gmapImplementation 'com.google.android.libraries.places:places:2.5.0'
+    gmapImplementation 'com.google.maps:google-maps-services:0.1.20'
+    mapboxImplementation "com.mapbox.mapboxsdk:mapbox-sdk-services:5.8.0"
+    mapboxImplementation 'com.mapbox.maps:android-ndk27:11.14.0', {
+        exclude group: 'com.mapbox.plugin', module: 'maps-attribution'    // can't click the (i) button from the car screen
+        exclude group: 'com.mapbox.plugin', module: 'maps-gesture'        // no touch input provided by the car
+        exclude group: 'com.mapbox.plugin', module: 'maps-overlay'        // not helpful in our case
+        exclude group: 'com.mapbox.plugin', module: 'maps-viewport'       // we animate the camera manually
+        exclude group: 'com.google.android.gms', module: 'play-services-cronet'     // don't need http3 support
+    }
+
+    sentryImplementation 'io.sentry:sentry-android:1.7.16'
+    sentryImplementation 'org.slf4j:slf4j-nop:1.7.25'
+}
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
