@@ -41,7 +41,7 @@ android {
         // include build number for CI builds, omit for local builds
         // because local dev commonly involves switching between branches
         if (isRunningOnCI) {
-            codeFormat = 'MMNNPPBBB'
+            codeFormat = 'MMNNPPBBBB'
         } else {
             codeFormat = 'MMNNPPXXX'
         }
