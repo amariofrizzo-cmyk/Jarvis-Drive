@@ -200,8 +200,8 @@ android {
 tasks.named(assembleTaskName).configure {
     dependsOn(assertGit)
 }
-        
-
+        }        
+    }
 
     if (!isRunningOnCI) {
         tasks.register("assertSpotifyApiKey") { doLast {
