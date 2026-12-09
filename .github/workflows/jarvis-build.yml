@@ -1,0 +1,57 @@
+name: Jarvis Drive Alpha
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  alpha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      AndroidAutoIdrive_SpotifyApiKey: unset
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+      - name: Prepare Jarvis identity
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/build.gradle')
+          s = p.read_text()
+          old = 'applicationId "me.hufman.androidautoidrive"'
+          assert old in s
+          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha"').replace('versionName androidGitVersion.name()', 'versionName "0.1-alpha"'))
+          for p in Path('app/src/main/res').glob('values*/strings.xml'):
+              s = p.read_text()
+              p.write_text(s.replace('<string name="app_name">AAIdrive</string>', '<string name="app_name">Jarvis Drive</string>'))
+          for p in Path('app/src/main').rglob('*'):
+              if p.suffix not in ('.kt', '.xml'): continue
+              s = p.read_text()
+              t = s.replace('io.bimmergestalt.cardata.provider', 'com.jarvisdrive.alpha.cardata.provider').replace('io.bimmergestalt.permission.CDS_', 'com.jarvisdrive.alpha.permission.CDS_').replace('${BuildConfig.APPLICATION_ID}.phoneui.NavActivity', 'me.hufman.androidautoidrive.phoneui.NavActivity')
+              if t != s: p.write_text(t)
+          PY
+      - name: Download original build dependencies
+        uses: ./.github/actions/download-externals-action
+      - name: Build debug APK
+        run: ./gradlew assembleNomapNonalyticsFullDebug --stacktrace
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
+          test -n "$apk"
+          cp "$apk" dist/Jarvis-Drive-0.1-alpha.apk
+          cd dist
+          sha256sum Jarvis-Drive-0.1-alpha.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Drive-0.1-alpha
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
