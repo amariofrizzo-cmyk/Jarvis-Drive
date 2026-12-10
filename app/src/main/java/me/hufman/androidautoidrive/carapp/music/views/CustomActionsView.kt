@@ -19,6 +19,7 @@ class CustomActionsView(val state: RHMIState, val graphicsHelpers: GraphicsHelpe
 
 	val listComponent: RHMIComponent.List
 	val actionList = ArrayList<CustomAction>()
+	private val stopAction = CustomAction("com.jarvisdrive.alpha", "jarvis.stopPlayback", "Stop playback", 0, null, null, null)
 	val listAdapter = object: RHMIModel.RaListModel.RHMIListAdapter<CustomAction>(3, actionList) {
 		override fun convertRow(index: Int, item: CustomAction): Array<Any> {
 			val name = UnicodeCleaner.clean(item.name)
@@ -47,7 +48,8 @@ class CustomActionsView(val state: RHMIState, val graphicsHelpers: GraphicsHelpe
 		listComponent.asList()?.getAction()?.asRAAction()?.rhmiActionCallback = RHMIActionListCallback { index ->
 			val action = actionList.getOrNull(index)
 			if (action != null) {
-				musicController.customAction(action)
+				if (action === stopAction) musicController.stopPlaybackFromCar()
+				else musicController.customAction(action)
 			}
 			if (action is CustomActionDwell) {
 				throw RHMIActionAbort()
@@ -65,7 +67,7 @@ class CustomActionsView(val state: RHMIState, val graphicsHelpers: GraphicsHelpe
 	}
 
 	fun redraw() {
-		val newActions = musicController.getCustomActions()
+		val newActions = listOf(stopAction) + musicController.getCustomActions()
 		synchronized(this) {
 			if (actionList != newActions) {
 				actionList.clear()
