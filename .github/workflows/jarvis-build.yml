@@ -31,7 +31,7 @@ jobs:
           s = p.read_text()
           old = 'applicationId "me.hufman.androidautoidrive"'
           assert old in s
-          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.2.2-alpha"'))
+          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.2.3-alpha"'))
           for p in Path('app/src/main/res').glob('values*/strings.xml'):
               s = p.read_text()
               p.write_text(s.replace('<string name="app_name">AAIdrive</string>', '<string name="app_name">Jarvis Drive</string>'))
@@ -53,17 +53,40 @@ jobs:
           mkdir -p dist
           find app/build/intermediates -type f \( -name 'AndroidManifest.xml' -o -name 'manifest-merger-*-report.txt' \) | grep -Ei 'nomapnonalyticsplaydebug|nomapNonalyticsPlayDebug' | head -30 > dist/manifest-paths.txt || true
           find app/build/outputs/logs -type f -name '*manifest*' -exec cp {} dist/ \; 2>/dev/null || true
+      - name: Audit packaged APK permissions and signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
+          test -n "$apk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          AAPT=$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -1)
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print | sort -V | tail -1)
+          test -x "$AAPT"
+          test -x "$APKSIGNER"
+          "$AAPT" dump permissions "$apk" > dist/apk-permissions.txt
+          "$AAPT" dump badging "$apk" > dist/apk-badging.txt
+          "$APKSIGNER" verify --verbose --print-certs "$apk" > dist/apk-signature.txt
+          if grep -q "android.permission.READ_SMS" dist/apk-permissions.txt; then
+            echo "SECURITY AUDIT FAILED: READ_SMS remains in APK" >&2
+            exit 1
+          fi
+          if grep -q "android.permission.READ_CALENDAR" dist/apk-permissions.txt; then
+            echo "SECURITY AUDIT FAILED: READ_CALENDAR remains in APK" >&2
+            exit 1
+          fi
       - name: Collect APK
         run: |
           mkdir -p dist
           apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
-          cp "$apk" dist/Jarvis-Drive-0.2.2-alpha.apk
+          cp "$apk" dist/Jarvis-Drive-0.2.3-alpha.apk
           cd dist
-          sha256sum Jarvis-Drive-0.2.2-alpha.apk > SHA256SUMS.txt
+          sha256sum Jarvis-Drive-0.2.3-alpha.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Drive-0.2.2-alpha
+          name: Jarvis-Drive-0.2.3-alpha
           path: dist/
           if-no-files-found: error
           retention-days: 14
