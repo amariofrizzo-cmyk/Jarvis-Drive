@@ -9,6 +9,11 @@
 	<!-- https://support.google.com/googleplay/android-developer/answer/10158779?hl=en -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
 
+    <!-- Diagnostic alpha: remove privileged notification listener and full-screen intent.
+         This temporarily disables message mirroring to isolate Play Protect warnings. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
     <application>
+        <service android:name="me.hufman.androidautoidrive.notifications.NotificationListenerServiceImpl"
+            tools:node="remove" />
     </application>
 </manifest>
