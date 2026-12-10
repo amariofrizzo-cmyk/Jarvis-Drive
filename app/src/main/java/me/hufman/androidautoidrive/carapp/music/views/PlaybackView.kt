@@ -254,7 +254,7 @@ class PlaybackView(val state: RHMIState, val controller: MusicController, val ca
 		// setting the actions button icon since the button has a book icon by default
 		customActionButton.getTooltipModel()?.asRaDataModel()?.value = L.MUSIC_CUSTOMACTIONS_TITLE
 		customActionButton.getImageModel()?.asImageIdModel()?.imageId = musicImageIDs.ACTIONS
-		customActionButton.setEnabled(false)
+		customActionButton.setEnabled(true)
 
 		shuffleButton.getTooltipModel()?.asRaDataModel()?.value = L.MUSIC_TURN_SHUFFLE_UNAVAILABLE
 		shuffleButton.getImageModel()?.asImageIdModel()?.imageId = musicImageIDs.SHUFFLE_OFF
@@ -434,18 +434,18 @@ class PlaybackView(val state: RHMIState, val controller: MusicController, val ca
 
 		val songCoverArt = song?.coverArt
 		if (songCoverArt != null) {
-			albumArtBigModel.value = graphicsHelpers.compress(songCoverArt, 320, 320, quality = 65)
+			albumArtBigModel.value = graphicsHelpers.compress(songCoverArt, 320, 320, quality = 85)
 			if (albumArtSmallModel != null) {
-				albumArtSmallModel.value = graphicsHelpers.compress(songCoverArt, 200, 200, quality = 65)
+				albumArtSmallModel.value = graphicsHelpers.compress(songCoverArt, 200, 200, quality = 85)
 			}
 			albumArtBigComponent?.setVisible(true)
 			albumArtSmallComponent?.setVisible(true)
 		} else if (song?.coverArtUri != null) {
 			try {
 				val coverArt = phoneAppResources.getUriDrawable(song.coverArtUri)
-				albumArtBigModel.value = graphicsHelpers.compress(coverArt, 320, 320, quality = 65)
+				albumArtBigModel.value = graphicsHelpers.compress(coverArt, 320, 320, quality = 85)
 				if (albumArtSmallModel != null) {
-					albumArtSmallModel.value = graphicsHelpers.compress(coverArt, 200, 200, quality = 65)
+					albumArtSmallModel.value = graphicsHelpers.compress(coverArt, 200, 200, quality = 85)
 				}
 				albumArtBigComponent?.setVisible(true)
 				albumArtSmallComponent?.setVisible(true)
@@ -493,8 +493,7 @@ class PlaybackView(val state: RHMIState, val controller: MusicController, val ca
 	}
 
 	private fun redrawActions() {
-		val customactions = controller.getCustomActions()
-		customActionButton.setEnabled(customactions.isNotEmpty())
+		customActionButton.setEnabled(true)
 
 		// redraw if the skip actions changed status
 		// the AudioState playlist isn't cached, so we have to track when to redraw
