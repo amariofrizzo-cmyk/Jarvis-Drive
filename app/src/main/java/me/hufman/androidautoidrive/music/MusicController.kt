@@ -203,6 +203,15 @@ class MusicController(val context: Context, val handler: Handler): CoroutineScop
 	fun pauseSync() = withController { controller -> // all calls are already in the handler thread, don't go async
 		controller.pause()
 	}
+	/** Stop playback without disconnecting the car. */
+	fun stopPlaybackFromCar() = asyncRpc {
+		desiredPlayback = false
+		triggeredPlayback = true
+		seekingController.cancelSeeking()
+		withController { controller -> controller.pause() }
+		scheduleRedraw()
+	}
+
 	fun togglePlay() {
 		if (getPlaybackPosition().isPaused) {
 			play()
@@ -237,7 +246,7 @@ class MusicController(val context: Context, val handler: Handler): CoroutineScop
 		seekingController.startFastForward()
 	}
 	fun stopSeeking() {
-		seekingController.stopSeeking()
+		if (desiredPlayback) seekingController.stopSeeking() else seekingController.cancelSeeking()
 	}
 	fun seekTo(newPos: Long) = asyncControl { controller ->
 		controller.seekTo(newPos)
