@@ -52,6 +52,11 @@ class SeekingController(val context: Context, val handler: Handler, val controll
 		seekingDirectionForward = true
 		seekingRunnable.run()
 	}
+	fun cancelSeeking() {
+		startedSeekingTime = 0
+		handler.removeCallbacks(seekingRunnable)
+	}
+
 	fun stopSeeking() {
 		startedSeekingTime = 0
 		controller.play()
