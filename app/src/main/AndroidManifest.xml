@@ -10,10 +10,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- Read Calendar to show in the car -->
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <!-- Optionally access SMS images -->
-    <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Alpha security hardening: SMS and calendar reading are disabled. -->
     <!-- But don't require telephony -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <!-- Open Assistant while the screen is off in new phones -->
