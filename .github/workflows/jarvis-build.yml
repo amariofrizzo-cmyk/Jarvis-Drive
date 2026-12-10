@@ -31,7 +31,7 @@ jobs:
           s = p.read_text()
           old = 'applicationId "me.hufman.androidautoidrive"'
           assert old in s
-          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.2.4-alpha"'))
+          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.2.5-alpha"'))
           for p in Path('app/src/main/res').glob('values*/strings.xml'):
               s = p.read_text()
               p.write_text(s.replace('<string name="app_name">AAIdrive</string>', '<string name="app_name">Jarvis Drive</string>'))
@@ -45,33 +45,8 @@ jobs:
         run: echo "This APK uses a separate application ID so it can be installed alongside 0.1 without a signature conflict."
       - name: Download original build dependencies
         uses: ./.github/actions/download-externals-action
-      - name: Require signing secrets
-        env:
-          JARVIS_KEYSTORE_BASE64: ${{ secrets.JARVIS_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.JARVIS_KEYSTORE_PASSWORD }}
-          KEYSTORE_ALIAS: ${{ secrets.JARVIS_KEY_ALIAS }}
-          KEYSTORE_ALIAS_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for name in JARVIS_KEYSTORE_BASE64 KEYSTORE_PASSWORD KEYSTORE_ALIAS KEYSTORE_ALIAS_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing required signing secret: $name"
-              exit 1
-            fi
-          done
-          umask 077
-          printf '%s' "$JARVIS_KEYSTORE_BASE64" | base64 --decode > keystore.jks
-          test -s keystore.jks
-      - name: Build signed release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.JARVIS_KEYSTORE_PASSWORD }}
-          KEYSTORE_ALIAS: ${{ secrets.JARVIS_KEY_ALIAS }}
-          KEYSTORE_ALIAS_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
-        run: ./gradlew assembleNomapNonalyticsPlayRelease --stacktrace
-      - name: Remove signing keystore
-        if: always()
-        run: rm -f keystore.jks
+      - name: Build debug APK
+        run: ./gradlew assembleNomapNonalyticsPlayDebug --stacktrace
       - name: Collect merged manifest and security evidence
         shell: bash
         run: |
@@ -83,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          apk=$(find app/build/outputs/apk -name '*.apk' -path '*/release/*' -print -quit)
+          apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           AAPT=$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -1)
@@ -104,14 +79,14 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p dist
-          apk=$(find app/build/outputs/apk -name '*.apk' -path '*/release/*' -print -quit)
+          apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
-          cp "$apk" dist/Jarvis-Drive-0.2.4-alpha.apk
+          cp "$apk" dist/Jarvis-Drive-0.2.5-alpha.apk
           cd dist
-          sha256sum Jarvis-Drive-0.2.4-alpha.apk > SHA256SUMS.txt
+          sha256sum Jarvis-Drive-0.2.5-alpha.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Drive-0.2.4-alpha
+          name: Jarvis-Drive-0.2.5-alpha
           path: dist/
           if-no-files-found: error
           retention-days: 14
