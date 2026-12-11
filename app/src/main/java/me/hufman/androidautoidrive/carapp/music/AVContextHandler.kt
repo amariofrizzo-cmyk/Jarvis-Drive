@@ -6,6 +6,7 @@ import de.bmw.idrive.BMWRemotingServer
 import io.bimmergestalt.idriveconnectkit.android.IDriveConnectionStatus
 import me.hufman.androidautoidrive.music.MusicAppInfo
 import me.hufman.androidautoidrive.music.MusicController
+import me.hufman.androidautoidrive.music.controllers.SpotifyAppController
 import me.hufman.androidautoidrive.utils.GraphicsHelpers
 
 class AVContextHandler(val iDriveConnectionStatus: IDriveConnectionStatus, val carConnection: BMWRemotingServer, val controller: MusicController, val graphicsHelpers: GraphicsHelpers, val musicAppMode: MusicAppMode) {
@@ -36,6 +37,11 @@ class AVContextHandler(val iDriveConnectionStatus: IDriveConnectionStatus, val c
 	}
 
 	fun av_requestContext(app: MusicAppInfo) {
+		if (app.packageName == "com.spotify.music" && !SpotifyAppController.hasSupport(controller.context)) {
+			Log.w(TAG, "Spotify selected without Spotify App Remote support; suppressing automatic playback")
+			controller.connectAppManually(app)
+			return
+		}
 		controller.connectAppManually(app)  // prepare the music controller, so that av_connectionGranted can use it
 		if (musicAppMode.shouldRequestAudioContext()) {
 			synchronized(carConnection) {
