@@ -38,9 +38,10 @@ class AVContextHandler(val iDriveConnectionStatus: IDriveConnectionStatus, val c
 
 	fun av_requestContext(app: MusicAppInfo) {
 		if (app.packageName == "com.spotify.music" && !SpotifyAppController.hasSupport(controller.context)) {
-			Log.w(TAG, "Spotify selected without Spotify App Remote support; suppressing automatic playback")
-			controller.connectAppManually(app)
-			return
+			// Without App Remote, Spotify can still expose a standard Android MediaSession.
+			// Do not block the normal BMW audio-context request: that prevented the
+			// MediaSession controller from ever receiving a PLAY request.
+			Log.i(TAG, "Spotify App Remote unavailable; trying standard media control")
 		}
 		controller.connectAppManually(app)  // prepare the music controller, so that av_connectionGranted can use it
 		if (musicAppMode.shouldRequestAudioContext()) {
