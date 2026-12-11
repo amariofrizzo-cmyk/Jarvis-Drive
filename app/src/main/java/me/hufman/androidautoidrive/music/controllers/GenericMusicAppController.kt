@@ -80,6 +80,15 @@ class GenericMusicAppController(val context: Context, val mediaController: Media
 		mediaController.transportControls.pause()
 	}
 
+	override fun stop() = remoteCall {
+		val actions = mediaController.playbackState?.actions ?: 0L
+		if ((actions and PlaybackStateCompat.ACTION_STOP) != 0L) {
+			mediaController.transportControls.stop()
+		} else {
+			mediaController.transportControls.pause()
+		}
+	}
+
 	override fun skipToPrevious() = remoteCall {
 		mediaController.transportControls.skipToPrevious()
 	}
