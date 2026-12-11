@@ -68,6 +68,8 @@
         </intent>
         <!-- Check for the Xiaomi Calendar -->
         <package android:name="com.xiaomi.calendar" />
+        <!-- Explicit visibility for Spotify even without broad package-query permission. -->
+        <package android:name="com.spotify.music" />
     </queries>
 
     <application
