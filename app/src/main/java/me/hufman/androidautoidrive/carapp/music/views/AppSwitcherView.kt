@@ -25,6 +25,7 @@ class AppSwitcherView(val state: RHMIState, val appDiscovery: MusicAppDiscovery,
 		this.addRow(arrayOf("", "", L.MUSIC_APPLIST_EMPTY))
 	}
 	var visible = false
+	private var pendingSelectionPackage: String? = null
 	var hasSelectionChanged = 0 // allow the car to set the selection one time
 	val apps = ArrayList<MusicAppInfo>()
 	val appsListAdapter = object: RHMIModel.RaListModel.RHMIListAdapter<MusicAppInfo>(3, apps) {
@@ -32,7 +33,7 @@ class AppSwitcherView(val state: RHMIState, val appDiscovery: MusicAppDiscovery,
 			val appIcon = graphicsHelpers.compress(item.icon, 48, 48)
 			val checkbox = BMWRemoting.RHMIResourceIdentifier(BMWRemoting.RHMIResourceType.IMAGEID, musicImageIDs.CHECKMARK)
 			return arrayOf(
-				if (item.packageName == avContext.controller.currentAppInfo?.packageName) checkbox else "",
+				if (item.packageName == (pendingSelectionPackage ?: avContext.controller.currentAppInfo?.packageName)) checkbox else "",
 				BMWRemoting.RHMIResourceData(BMWRemoting.RHMIResourceType.IMAGEDATA, appIcon),
 				item.name
 			)
@@ -66,7 +67,7 @@ class AppSwitcherView(val state: RHMIState, val appDiscovery: MusicAppDiscovery,
 		redraw()
 
 		if (apps.isNotEmpty()) {
-			val index = apps.indexOfFirst { it == avContext.controller.currentAppInfo }
+			val index = apps.indexOfFirst { it.packageName == (pendingSelectionPackage ?: avContext.controller.currentAppInfo?.packageName) }
 			if (hasSelectionChanged < 2 && index >= 0) {
 				state.app.events.values.firstOrNull { it is RHMIEvent.FocusEvent }?.triggerEvent(
 						mapOf(0.toByte() to listApps.id, 41.toByte() to index)
@@ -76,6 +77,7 @@ class AppSwitcherView(val state: RHMIState, val appDiscovery: MusicAppDiscovery,
 	}
 
 	fun redraw() {
+		if (pendingSelectionPackage == avContext.controller.currentAppInfo?.packageName) pendingSelectionPackage = null
 		apps.clear()
 		apps.addAll(appDiscovery.validApps)
 		if (apps.size == 0) {
@@ -91,6 +93,8 @@ class AppSwitcherView(val state: RHMIState, val appDiscovery: MusicAppDiscovery,
 	private fun onClick(index: Int) {
 		val app = apps.getOrNull(index) ?: return
 		Log.i(TAG, "User selected app ${app.name}")
+		pendingSelectionPackage = app.packageName
+		redraw()
 		avContext.av_requestContext(app)
 	}
 }
