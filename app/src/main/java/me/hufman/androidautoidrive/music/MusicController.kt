@@ -253,7 +253,19 @@ class MusicController(val context: Context, val handler: Handler): CoroutineScop
 	}
 
 	fun playSong(song: MusicMetadata) = asyncControl { controller ->
+		// Song selection is an explicit request to start playback.
+		desiredPlayback = true
+		triggeredPlayback = false
+		triggeredAttempts = 0
 		controller.playSong(song)
+		// Some MediaBrowser players only queue the selected media item.
+		// Retry play after selection if the player still reports paused.
+		handler.postDelayed({
+			if (desiredPlayback && currentAppController === controller && getPlaybackPosition().isPaused) {
+				Log.i(TAG, "Selected song remained paused, sending play()")
+				withController { it.play() }
+			}
+		}, 600)
 	}
 
 	fun playQueue(song: MusicMetadata) = asyncControl { controller ->
