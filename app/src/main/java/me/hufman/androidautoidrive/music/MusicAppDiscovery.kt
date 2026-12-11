@@ -51,7 +51,8 @@ class MusicAppDiscovery(val context: Context, val handler: Handler): CoroutineSc
 	val validApps: List<MusicAppInfo>
 		get() {
 			return allApps.filter {
-				(!it.hidden && (it.connectable || it.controllable || it.packageName == "com.spotify.music")) ||
+				(!it.hidden && (it.connectable || it.controllable ||
+					(it.packageName == "com.spotify.music" && SpotifyAppController.hasSupport(context)))) ||
 				musicSessions.getPlayingApp()?.packageName == it.packageName
 			}
 		}
