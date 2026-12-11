@@ -9,6 +9,8 @@
 	<!-- https://support.google.com/googleplay/android-developer/answer/10158779?hl=en -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
 
-    <!-- Keep the notification listener declared in the main manifest so that
-         user-authorized MediaSession control can work as a fallback. -->
+    <!-- Diagnostic build: exclude broad notification listener access to isolate Play Protect warning. -->
+    <application>
+        <service android:name="me.hufman.androidautoidrive.notifications.NotificationListenerServiceImpl" tools:node="remove" />
+    </application>
 </manifest>
