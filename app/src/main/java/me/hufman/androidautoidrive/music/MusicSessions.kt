@@ -2,6 +2,7 @@ package me.hufman.androidautoidrive.music
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.core.app.NotificationManagerCompat
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState.*
@@ -21,6 +22,12 @@ class MusicSessions(val context: Context) {
 	companion object {
 		const val TAG = "MusicSessions"
 		var hasPermission = false
+
+		/** Android may grant notification access before the listener service is bound. */
+		fun refreshPermission(context: Context): Boolean {
+			hasPermission = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+			return hasPermission
+		}
 
 		private fun isControllable(actions: Long): Boolean {
 			return ((actions and ACTION_PLAY) or (actions and ACTION_PAUSE) or (actions and ACTION_PLAY_FROM_SEARCH)) > 0
@@ -63,6 +70,7 @@ class MusicSessions(val context: Context) {
 
 	fun connectApp(desiredApp: MusicAppInfo): MediaControllerCompat? {
 		try {
+			refreshPermission(context)
 			val sessions = mediaManager.getActiveSessions(ComponentName(context, NotificationListenerServiceImpl::class.java))
 			for (session in sessions) {
 				if (session.packageName == desiredApp.packageName) {
@@ -73,7 +81,7 @@ class MusicSessions(val context: Context) {
 		} catch (e: SecurityException) {
 			// user hasn't granted Notification Access yet
 			Log.w(TAG, "Can't connect to ${desiredApp.name}, user hasn't granted Notification Access yet")
-			hasPermission = false
+			refreshPermission(context)
 		}
 		return null
 	}
@@ -128,7 +136,7 @@ class MusicSessions(val context: Context) {
 			}
 		} catch (e: SecurityException) {
 			// user hasn't granted Notification Access yet
-			hasPermission = false
+			refreshPermission(context)
 			Log.i(TAG, "Can't discoverApps, user hasn't granted Notification Access yet")
 			LinkedList()
 		}
