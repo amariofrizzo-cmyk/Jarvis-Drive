@@ -32,7 +32,7 @@ class AppSwitcherView(val state: RHMIState, val appDiscovery: MusicAppDiscovery,
 			val appIcon = graphicsHelpers.compress(item.icon, 48, 48)
 			val checkbox = BMWRemoting.RHMIResourceIdentifier(BMWRemoting.RHMIResourceType.IMAGEID, musicImageIDs.CHECKMARK)
 			return arrayOf(
-				if (item == avContext.controller.currentAppInfo) checkbox else "",
+				if (item.packageName == avContext.controller.currentAppInfo?.packageName) checkbox else "",
 				BMWRemoting.RHMIResourceData(BMWRemoting.RHMIResourceType.IMAGEDATA, appIcon),
 				item.name
 			)
