@@ -38,6 +38,7 @@ class MusicAppDiscovery(val context: Context, val handler: Handler): CoroutineSc
 	val allApps: List<MusicAppInfo>
 		get() {
 			val currentPlaying = musicSessions.getPlayingApp()
+			MusicSessions.refreshPermission(context)
 			return synchronized(combinedApps) {
 				combinedApps.map { it.apply {
 					hidden = hiddenApps.contains(packageName)       // update the hidden flag
@@ -189,7 +190,7 @@ class MusicAppDiscovery(val context: Context, val handler: Handler): CoroutineSc
 		val apps = ArrayList(this.browseApps)
 
 		val appsByName = apps.associateBy { it.packageName }
-		val mediaSessionApps = musicSessions.discoverApps()
+		val mediaSessionApps = musicSessions.discoverApps().distinctBy { it.packageName }
 		for (app in mediaSessionApps) {
 			Log.i(TAG, "Found music session ${app.name}")
 			val discoveredApp = appsByName[app.packageName]
