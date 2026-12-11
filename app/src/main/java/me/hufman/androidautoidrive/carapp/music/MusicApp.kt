@@ -356,7 +356,9 @@ class MusicApp(val iDriveConnectionStatus: IDriveConnectionStatus, val securityA
 							Thread.sleep(50)
 						}
 						// invoked manually, not by the Media shortcut button
-						if (musicAppMode.supportsId5Playback() && (bookmarkButton || contextTracker.isIntentionalSpotifyClick())) {
+						if (musicAppMode.supportsId5Playback() &&
+								me.hufman.androidautoidrive.music.controllers.SpotifyAppController.hasSupport(musicController.context) &&
+								(bookmarkButton || contextTracker.isIntentionalSpotifyClick())) {
 							// there's no spotify AM icon for the user to push
 							// so handle this spotify icon push
 							// but only if the user has dwelled on a screen for a second
