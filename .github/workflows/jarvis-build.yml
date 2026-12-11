@@ -2,7 +2,7 @@ name: Jarvis Drive Alpha
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, technical-review-1.0]
     paths:
       - '.github/workflows/jarvis-build.yml'
 permissions:
@@ -31,7 +31,7 @@ jobs:
           s = p.read_text()
           old = 'applicationId "me.hufman.androidautoidrive"'
           assert old in s
-          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.3.2-spotify-safety-test"'))
+          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.3.3-technical-review"'))
           for p in Path('app/src/main/res').glob('values*/strings.xml'):
               s = p.read_text()
               p.write_text(s.replace('<string name="app_name">AAIdrive</string>', '<string name="app_name">Jarvis Drive</string>'))
@@ -81,12 +81,12 @@ jobs:
           mkdir -p dist
           apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
-          cp "$apk" dist/Jarvis-Drive-0.3.2-spotify-safety-test.apk
+          cp "$apk" dist/Jarvis-Drive-0.3.3-technical-review.apk
           cd dist
-          sha256sum Jarvis-Drive-0.3.2-spotify-safety-test.apk > SHA256SUMS.txt
+          sha256sum Jarvis-Drive-0.3.3-technical-review.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Drive-0.3.2-spotify-safety-test
+          name: Jarvis-Drive-0.3.3-technical-review
           path: dist/
           if-no-files-found: error
           retention-days: 14
