@@ -9,5 +9,8 @@
 	<!-- https://support.google.com/googleplay/android-developer/answer/10158779?hl=en -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
 
-    <!-- Keep the notification listener: Android MediaSession discovery and controls depend on it. -->
+    <!-- Diagnostic: omit broad notification access while retaining MediaBrowser-based music controls. -->
+    <application>
+        <service android:name="me.hufman.androidautoidrive.notifications.NotificationListenerServiceImpl" tools:node="remove" />
+    </application>
 </manifest>
