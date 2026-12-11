@@ -12,6 +12,9 @@ interface MusicAppController {
 
 	fun pause()
 
+	/** Stop the active media session when supported, otherwise pause. */
+	fun stop() = pause()
+
 	fun skipToPrevious()
 
 	fun skipToNext()
