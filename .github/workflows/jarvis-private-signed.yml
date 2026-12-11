@@ -1,0 +1,104 @@
+name: Jarvis Drive Private Signed 0.3.5
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  private-apk:
+    runs-on: ubuntu-latest
+    environment: jarvis-private-signing
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      AndroidAutoIdrive_SpotifyApiKey: unset
+      KEYSTORE_PASSWORD: ${{ secrets.JARVIS_KEYSTORE_PASSWORD }}
+      KEYSTORE_ALIAS: ${{ secrets.JARVIS_KEY_ALIAS }}
+      KEYSTORE_ALIAS_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
+      JARVIS_KEYSTORE_BASE64: ${{ secrets.JARVIS_KEYSTORE_BASE64 }}
+    steps:
+      - name: Require private signing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_PASSWORD KEYSTORE_ALIAS KEYSTORE_ALIAS_PASSWORD JARVIS_KEYSTORE_BASE64; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required signing secret: $name"
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+      - name: Prepare Jarvis application identity
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle")
+          s = p.read_text()
+          old = 'applicationId "me.hufman.androidautoidrive"'
+          assert old in s, "Expected original application ID missing"
+          s = s.replace(old, 'applicationId "com.jarvisdrive.alpha02"')
+          s = s.replace('versionName androidGitVersion.name()', 'versionName "0.3.5-private"')
+          p.write_text(s)
+          for p in Path("app/src/main/res").glob("values*/strings.xml"):
+              p.write_text(p.read_text().replace('<string name="app_name">AAIdrive</string>', '<string name="app_name">Jarvis Drive</string>'))
+          for p in Path("app/src/main").rglob("*"):
+              if p.suffix not in (".kt", ".xml"): continue
+              s = p.read_text()
+              t = s.replace("io.bimmergestalt.cardata.provider", "com.jarvisdrive.alpha02.cardata.provider").replace("io.bimmergestalt.permission.CDS_", "com.jarvisdrive.alpha02.permission.CDS_").replace("${BuildConfig.APPLICATION_ID}.phoneui.NavActivity", "me.hufman.androidautoidrive.phoneui.NavActivity")
+              if t != s: p.write_text(t)
+          PY
+      - name: Restore private keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$JARVIS_KEYSTORE_BASE64" | base64 --decode > keystore.jks
+          test -s keystore.jks
+      - name: Download original build dependencies
+        uses: ./.github/actions/download-externals-action
+      - name: Build signed release APK
+        run: ./gradlew assembleNomapNonalyticsPlayRelease --stacktrace
+      - name: Verify APK, permissions, and signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          apk=$(find app/build/outputs/apk -type f -name '*.apk' -path '*/release/*' -print -quit)
+          test -n "$apk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          AAPT=$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -1)
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print | sort -V | tail -1)
+          "$AAPT" dump permissions "$apk" > dist/apk-permissions.txt
+          "$AAPT" dump badging "$apk" > dist/apk-badging.txt
+          "$APKSIGNER" verify --verbose --print-certs "$apk" > dist/apk-signature.txt
+          for forbidden in READ_SMS READ_CALENDAR READ_CONTACTS; do
+            if grep -q "android.permission.$forbidden" dist/apk-permissions.txt; then
+              echo "::error::Forbidden permission: $forbidden"
+              exit 1
+            fi
+          done
+          if grep -qi 'CN=Android Debug' dist/apk-signature.txt; then
+            echo "::error::Debug signing certificate detected"
+            exit 1
+          fi
+          cp "$apk" dist/Jarvis-Drive-0.3.5-private.apk
+          (cd dist && sha256sum Jarvis-Drive-0.3.5-private.apk > SHA256SUMS.txt)
+      - name: Remove keystore from runner
+        if: always()
+        shell: bash
+        run: rm -f keystore.jks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-Drive-0.3.5-private-signed
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
