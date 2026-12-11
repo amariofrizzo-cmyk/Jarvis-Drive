@@ -208,7 +208,7 @@ class MusicController(val context: Context, val handler: Handler): CoroutineScop
 		desiredPlayback = false
 		triggeredPlayback = true
 		seekingController.cancelSeeking()
-		withController { controller -> controller.pause() }
+		withController { controller -> controller.stop() }
 		scheduleRedraw()
 	}
 
