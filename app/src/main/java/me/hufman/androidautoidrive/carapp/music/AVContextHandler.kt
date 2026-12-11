@@ -94,7 +94,7 @@ class AVContextHandler(val iDriveConnectionStatus: IDriveConnectionStatus, val c
 	private fun enactPlayerState(playerState: BMWRemoting.AVPlayerState) {
 		when (playerState) {
 			BMWRemoting.AVPlayerState.AV_PLAYERSTATE_PAUSE -> controller.pause()
-			BMWRemoting.AVPlayerState.AV_PLAYERSTATE_STOP -> controller.pause()
+			BMWRemoting.AVPlayerState.AV_PLAYERSTATE_STOP -> controller.stopPlaybackFromCar()
 			BMWRemoting.AVPlayerState.AV_PLAYERSTATE_PLAY -> controller.play()
 		}
 	}
