@@ -9,8 +9,6 @@
 	<!-- https://support.google.com/googleplay/android-developer/answer/10158779?hl=en -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:node="remove" />
 
-    <!-- Diagnostic: omit broad notification access while retaining MediaBrowser-based music controls. -->
-    <application>
-        <service android:name="me.hufman.androidautoidrive.notifications.NotificationListenerServiceImpl" tools:node="remove" />
-    </application>
+    <!-- Keep the notification listener declared in the main manifest so that
+         user-authorized MediaSession control can work as a fallback. -->
 </manifest>
