@@ -129,6 +129,13 @@ class CombinedMusicAppController(val controllers: List<Observable<out MusicAppCo
 		}
 	}
 
+	override fun stop() {
+		// A media source may have multiple connected controllers.
+		for (pendingController in controllers) {
+			pendingController.value?.stop()
+		}
+	}
+
 	override fun skipToPrevious() {
 		withController {
 			if (!it.isSupportedAction(MusicAction.SKIP_TO_PREVIOUS)) {
