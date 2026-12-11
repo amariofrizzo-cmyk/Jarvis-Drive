@@ -19,3 +19,8 @@ sentry.properties
 _site
 .sass-cache
 spotify-app-remote/build
+# Private Android signing material (never commit)
+*.jks
+*.keystore
+*.p12
+*.pfx
