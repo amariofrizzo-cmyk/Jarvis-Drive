@@ -185,7 +185,11 @@ class MusicController(val context: Context, val handler: Handler): CoroutineScop
 
 	/* Controls */
 	fun play() {
+		// An explicit Play after Pause must re-arm the connection-time resume.
+		// Otherwise a pending connection can ignore the new Play request.
 		desiredPlayback = true
+		triggeredPlayback = false
+		triggeredAttempts = 0
 		asyncControl { controller ->
 			// some apps interrupt the audio when already playing during play()
 			if (getPlaybackPosition().isPaused) {
