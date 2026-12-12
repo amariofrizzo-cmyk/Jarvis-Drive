@@ -90,7 +90,7 @@ data class MusicAppInfo(override val name: String, override val icon: Drawable,
 	override fun hashCode(): Int {
 		var result = name.hashCode()
 		result = 31 * result + packageName.hashCode()
-		result = 31 * result + className.hashCode()
+		result = 31 * result + (className?.hashCode() ?: 0)
 		return result
 	}
 
