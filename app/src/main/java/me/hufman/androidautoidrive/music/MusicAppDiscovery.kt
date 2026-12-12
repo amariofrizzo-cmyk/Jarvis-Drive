@@ -135,7 +135,9 @@ class MusicAppDiscovery(val context: Context, val handler: Handler): CoroutineSc
 
 		// Spotify may not advertise a browsable service on every Android version.
 		// Keep it discoverable as an installed app without claiming playback control.
-		MusicAppInfo.getInstance(context, "com.spotify.music", null)?.let { discoveredApps.add(it) }
+		if (discoveredApps.none { it.packageName == "com.spotify.music" }) {
+			MusicAppInfo.getInstance(context, "com.spotify.music", null)?.let { discoveredApps.add(it) }
+		}
 
 		// clear out any old apps
 		for (app in previousApps) {
@@ -187,7 +189,7 @@ class MusicAppDiscovery(val context: Context, val handler: Handler): CoroutineSc
 
 	fun addSessionApps() {
 		// discover Music Sessions
-		val apps = ArrayList(this.browseApps)
+		val apps = ArrayList(this.browseApps.distinctBy { it.packageName })
 
 		val appsByName = apps.associateBy { it.packageName }
 		val mediaSessionApps = musicSessions.discoverApps().distinctBy { it.packageName }
@@ -219,7 +221,7 @@ class MusicAppDiscovery(val context: Context, val handler: Handler): CoroutineSc
 
 		synchronized(this.combinedApps) {
 			this.combinedApps.clear()
-			this.combinedApps.addAll(apps)
+			this.combinedApps.addAll(apps.distinctBy { it.packageName })
 		}
 
 		handler.post {
