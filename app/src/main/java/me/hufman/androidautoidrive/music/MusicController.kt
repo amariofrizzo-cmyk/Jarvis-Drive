@@ -196,9 +196,14 @@ class MusicController(val context: Context, val handler: Handler): CoroutineScop
 	fun playFromSearch(search: String) = asyncControl { controller ->
 		controller.playFromSearch(search)
 	}
-	fun pause() = asyncControl { controller ->
+	fun pause() {
+		// Record the user's pause request immediately, even if a controller is
+		// still connecting. Otherwise a late connection can resume playback.
 		desiredPlayback = false
-		controller.pause()
+		triggeredPlayback = true
+		asyncControl { controller ->
+			controller.pause()
+		}
 	}
 	fun pauseSync() = withController { controller -> // all calls are already in the handler thread, don't go async
 		controller.pause()
