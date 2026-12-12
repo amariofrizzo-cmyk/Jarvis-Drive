@@ -22,7 +22,7 @@ class NavIntentActivity: AppCompatActivity() {
 	companion object {
 		val TAG = "NavActivity"
 
-		val URL_MATCHER = Regex("(https?|geo|google.navigation)://[^ ]*")
+		val URL_MATCHER = Regex("""(?:https?://|geo:|google\\.navigation:)[^\\s]+""")
 	}
 
 	val viewModel by viewModels<NavigationStatusModel> { NavigationStatusModel.Factory(this.applicationContext) }
