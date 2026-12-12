@@ -16,7 +16,8 @@
     </data>
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="#111827">
 
         <LinearLayout
             android:id="@+id/layoutMetadata"
@@ -31,8 +32,9 @@
             <ImageView
                 android:id="@+id/imgCoverArt"
                 android:layout_width="match_parent"
-                android:layout_height="200dp"
-                android:scaleType="centerInside"
+                android:layout_height="280dp"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
                 tools:srcCompat="@tools:sample/backgrounds/scenic"
                 android:src="@{viewModel.coverArt ?? iconsModel.placeholderCoverArt}"/>
 
@@ -70,7 +72,9 @@
                     android:paddingEnd="16dp"
                     android:paddingStart="16dp"
                     android:visibility="@{viewModel.connected}"
-                    android:text="@{viewModel.artist}"/>
+                    android:text="@{viewModel.artist}"
+                    android:textColor="#D1D5DB"
+                    android:textSize="17sp"/>
 
                 <ImageView
                     android:id="@+id/imgError"
@@ -104,7 +108,9 @@
                     android:layout_height="wrap_content"
                     android:paddingEnd="0dp"
                     android:paddingStart="16dp"
-                    android:text="@{viewModel.album}" />
+                    android:text="@{viewModel.album}"
+                    android:textColor="#9CA3AF"
+                    android:textSize="15sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -129,7 +135,10 @@
                     android:layout_height="wrap_content"
                     android:paddingEnd="0dp"
                     android:paddingStart="16dp"
-                    android:text="@{viewModel.title}"  />
+                    android:text="@{viewModel.title}"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    android:textSize="20sp"  />
             </LinearLayout>
 
         </LinearLayout>
@@ -161,7 +170,7 @@
                 <Button
                     android:id="@+id/btnShuffle"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
+                    android:layout_height="64dp"
                     android:layout_weight="1"
                     android:paddingTop="4dp"
                     android:paddingBottom="4dp"
