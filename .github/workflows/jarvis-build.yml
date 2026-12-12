@@ -76,6 +76,18 @@ jobs:
             echo "SECURITY AUDIT FAILED: READ_CALENDAR remains in APK" >&2
             exit 1
           fi
+      - name: Verify notification listener in packaged APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
+          test -n "$apk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          AAPT=$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -1)
+          "$AAPT" dump xmltree "$apk" AndroidManifest.xml > dist/apk-manifest-tree.txt
+          grep -q 'NotificationListenerServiceImpl' dist/apk-manifest-tree.txt || { echo "Missing notification listener in packaged APK"; exit 1; }
+          grep -q 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE' dist/apk-manifest-tree.txt || { echo "Missing notification listener binding permission"; exit 1; }
+          echo "Notification listener is present in packaged APK; this does not establish Play Protect approval."
       - name: Collect APK
         run: |
           mkdir -p dist
