@@ -100,7 +100,15 @@ class NavigationSearchController(val scope: CoroutineScope, val parser: Navigati
 	}
 
 	suspend fun searchAddress(query: CharSequence): Address? {
-		val url = if (query.startsWith("geo:") ||
+		// Accept plain decimal GPS coordinates as well as addresses and map links.
+		// Use a geo URI so the parser does not depend on geocoding coordinates.
+		val coordinatePattern = Regex("""^\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\s*,\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\s*$""")
+		val coordinates = coordinatePattern.matchEntire(query.toString())
+		val latitude = coordinates?.groupValues?.get(1)?.toDoubleOrNull()
+		val longitude = coordinates?.groupValues?.get(2)?.toDoubleOrNull()
+		val url = if (latitude != null && longitude != null && latitude in -90.0..90.0 && longitude in -180.0..180.0) {
+			"geo:$latitude,$longitude"
+		} else if (query.startsWith("geo:") ||
 				query.startsWith("google.navigation:") ||
 				query.startsWith("http")) {
 			query
