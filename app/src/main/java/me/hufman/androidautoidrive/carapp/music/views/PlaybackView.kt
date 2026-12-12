@@ -434,7 +434,7 @@ class PlaybackView(val state: RHMIState, val controller: MusicController, val ca
 
 		val songCoverArt = song?.coverArt
 		if (songCoverArt != null) {
-			albumArtBigModel.value = graphicsHelpers.compress(songCoverArt, 320, 320, quality = 85)
+			albumArtBigModel.value = graphicsHelpers.compress(songCoverArt, 320, 320, quality = 92)
 			if (albumArtSmallModel != null) {
 				albumArtSmallModel.value = graphicsHelpers.compress(songCoverArt, 200, 200, quality = 85)
 			}
@@ -443,7 +443,7 @@ class PlaybackView(val state: RHMIState, val controller: MusicController, val ca
 		} else if (song?.coverArtUri != null) {
 			try {
 				val coverArt = phoneAppResources.getUriDrawable(song.coverArtUri)
-				albumArtBigModel.value = graphicsHelpers.compress(coverArt, 320, 320, quality = 85)
+				albumArtBigModel.value = graphicsHelpers.compress(coverArt, 320, 320, quality = 92)
 				if (albumArtSmallModel != null) {
 					albumArtSmallModel.value = graphicsHelpers.compress(coverArt, 200, 200, quality = 85)
 				}
