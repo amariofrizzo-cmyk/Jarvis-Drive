@@ -34,13 +34,27 @@
             android:text="@string/enable_audio_context"
             android:layout_marginBottom="@dimen/settings_vertical_margin" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="BMW-musikspelare – layoutval"
+            android:textStyle="bold"
+            android:textSize="18sp"
+            android:layout_marginTop="16dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Välj den klassiska BMW-spelaren eller den alternativa ID5-spelaren. Ändringen kan kräva att bilen ansluts på nytt. En helt ny Jarvis Modern-layout är under utveckling."
+            android:layout_marginBottom="8dp" />
+
         <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/swSpotifyLayout"
             android:checked="@={settings.spotifyLayout}"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:text="@string/enable_spotify_layout"
+            android:text="Tillåt alternativ ID5-spelare"
             android:layout_marginBottom="@dimen/settings_vertical_margin" />
 
         <androidx.appcompat.widget.SwitchCompat
@@ -49,7 +63,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:text="@string/enable_audioplayer_layout"
+            android:text="Använd klassisk BMW-spelare"
             android:layout_marginBottom="@dimen/settings_vertical_margin" />
 
     </LinearLayout>
