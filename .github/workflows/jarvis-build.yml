@@ -5,6 +5,8 @@ on:
     branches: [main, technical-review-1.0]
     paths:
       - '.github/workflows/jarvis-build.yml'
+      - 'app/src/main/java/me/hufman/androidautoidrive/phoneui/**'
+      - 'app/src/main/java/me/hufman/androidautoidrive/carapp/navigation/**'
 permissions:
   contents: read
 jobs:
@@ -31,7 +33,7 @@ jobs:
           s = p.read_text()
           old = 'applicationId "me.hufman.androidautoidrive"'
           assert old in s
-          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.7.0-layout-choice-full-media"'))
+          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.7.1-navigation-full-media"'))
           for p in Path('app/src/main/res').glob('values*/strings.xml'):
               s = p.read_text()
               p.write_text(s.replace('<string name="app_name">AAIdrive</string>', '<string name="app_name">Jarvis Drive</string>'))
@@ -101,12 +103,12 @@ jobs:
           mkdir -p dist
           apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
-          cp "$apk" dist/Jarvis-Drive-0.7.0-layout-choice-full-media.apk
+          cp "$apk" dist/Jarvis-Drive-0.7.1-navigation-full-media.apk
           cd dist
-          sha256sum Jarvis-Drive-0.7.0-layout-choice-full-media.apk > SHA256SUMS.txt
+          sha256sum Jarvis-Drive-0.7.1-navigation-full-media.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Drive-0.7.0-layout-choice-full-media
+          name: Jarvis-Drive-0.7.1-navigation-full-media
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -133,7 +135,7 @@ jobs:
           apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
           mkdir -p dist-baseline
-          cp "$apk" dist-baseline/Jarvis-Drive-0.7.0-layout-choice-safe-baseline.apk
+          cp "$apk" dist-baseline/Jarvis-Drive-0.7.1-navigation-safe-baseline.apk
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           AAPT=$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -1)
           "$AAPT" dump xmltree "$apk" AndroidManifest.xml > dist-baseline/apk-manifest-tree.txt
@@ -143,10 +145,10 @@ jobs:
           fi
           "$AAPT" dump permissions "$apk" > dist-baseline/apk-permissions.txt
           cd dist-baseline
-          sha256sum Jarvis-Drive-0.7.0-layout-choice-safe-baseline.apk > SHA256SUMS.txt
+          sha256sum Jarvis-Drive-0.7.1-navigation-safe-baseline.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Drive-0.7.0-layout-choice-safe-baseline
+          name: Jarvis-Drive-0.7.1-navigation-safe-baseline
           path: dist-baseline/
           if-no-files-found: error
           retention-days: 14
@@ -171,18 +173,18 @@ jobs:
           apk=$(find app/build/outputs/apk/gmap -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
           mkdir -p dist-maps
-          cp "$apk" dist-maps/Jarvis-Drive-0.7.0-full-media-google-maps.apk
+          cp "$apk" dist-maps/Jarvis-Drive-0.7.1-full-media-google-maps.apk
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           AAPT=$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -1)
           "$AAPT" dump xmltree "$apk" AndroidManifest.xml > dist-maps/manifest-tree.txt
           grep -q 'NotificationListenerServiceImpl' dist-maps/manifest-tree.txt
           grep -q 'MapAppService' dist-maps/manifest-tree.txt
           cd dist-maps
-          sha256sum Jarvis-Drive-0.7.0-full-media-google-maps.apk > SHA256SUMS.txt
+          sha256sum Jarvis-Drive-0.7.1-full-media-google-maps.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: ${{ vars.GMAPS_API_KEY != '' }}
         with:
-          name: Jarvis-Drive-0.7.0-full-media-google-maps
+          name: Jarvis-Drive-0.7.1-full-media-google-maps
           path: dist-maps/
           if-no-files-found: error
           retention-days: 14
