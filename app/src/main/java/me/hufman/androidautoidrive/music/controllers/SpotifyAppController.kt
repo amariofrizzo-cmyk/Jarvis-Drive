@@ -94,6 +94,13 @@ class SpotifyAppController(context: Context, val remote: SpotifyAppRemote, val w
 		}
 
 		fun connect(): Observable<SpotifyAppController> {
+			// App Remote requires a registered Spotify client ID. The Jarvis
+			// diagnostic builds have none: avoid an invalid connection attempt
+			// and let the existing MediaBrowser/MediaSession connectors work.
+			if (!hasSupport()) {
+				Log.i(TAG, "Spotify App Remote unavailable; using standard music controllers")
+				return MutableObservable<SpotifyAppController>().apply { value = null }
+			}
 			Log.i(TAG, "Attempting to connect to Spotify Remote")
 			val params = ConnectionParams.Builder(getClientId(context))
 					.setRedirectUri(REDIRECT_URI)
