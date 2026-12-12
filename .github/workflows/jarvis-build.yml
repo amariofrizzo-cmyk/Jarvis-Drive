@@ -31,7 +31,7 @@ jobs:
           s = p.read_text()
           old = 'applicationId "me.hufman.androidautoidrive"'
           assert old in s
-          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.4.0-discovery-fix"'))
+          p.write_text(s.replace(old, 'applicationId "com.jarvisdrive.alpha02"').replace('versionName androidGitVersion.name()', 'versionName "0.4.1-spotify-dedupe"'))
           for p in Path('app/src/main/res').glob('values*/strings.xml'):
               s = p.read_text()
               p.write_text(s.replace('<string name="app_name">AAIdrive</string>', '<string name="app_name">Jarvis Drive</string>'))
@@ -93,12 +93,12 @@ jobs:
           mkdir -p dist
           apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
-          cp "$apk" dist/Jarvis-Drive-0.4.0-discovery-fix.apk
+          cp "$apk" dist/Jarvis-Drive-0.4.1-spotify-dedupe.apk
           cd dist
-          sha256sum Jarvis-Drive-0.4.0-discovery-fix.apk > SHA256SUMS.txt
+          sha256sum Jarvis-Drive-0.4.1-spotify-dedupe.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Drive-0.4.0-discovery-fix
+          name: Jarvis-Drive-0.4.1-spotify-dedupe
           path: dist/
           if-no-files-found: error
           retention-days: 14
@@ -125,7 +125,7 @@ jobs:
           apk=$(find app/build/outputs/apk -name '*.apk' -path '*/debug/*' -print -quit)
           test -n "$apk"
           mkdir -p dist-baseline
-          cp "$apk" dist-baseline/Jarvis-Drive-0.4.0-baseline-no-listener.apk
+          cp "$apk" dist-baseline/Jarvis-Drive-0.4.1-baseline-no-listener.apk
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           AAPT=$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -1)
           "$AAPT" dump xmltree "$apk" AndroidManifest.xml > dist-baseline/apk-manifest-tree.txt
@@ -135,10 +135,10 @@ jobs:
           fi
           "$AAPT" dump permissions "$apk" > dist-baseline/apk-permissions.txt
           cd dist-baseline
-          sha256sum Jarvis-Drive-0.4.0-baseline-no-listener.apk > SHA256SUMS.txt
+          sha256sum Jarvis-Drive-0.4.1-baseline-no-listener.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Drive-0.4.0-baseline-no-listener
+          name: Jarvis-Drive-0.4.1-baseline-no-listener
           path: dist-baseline/
           if-no-files-found: error
           retention-days: 14
