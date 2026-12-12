@@ -150,3 +150,39 @@ jobs:
           path: dist-baseline/
           if-no-files-found: error
           retention-days: 14
+
+      # Optional combined APK: one app with Spotify media sessions and Google Maps.
+      # Configure the repository variable GMAPS_API_KEY with an Android-restricted key.
+      - name: Build combined music and Google Maps APK
+        if: ${{ vars.GMAPS_API_KEY != '' }}
+        env:
+          AndroidAutoIdrive_GmapsApiKey: ${{ vars.GMAPS_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$AndroidAutoIdrive_GmapsApiKey" = "unset" ]; then
+            echo "Configure a valid GMAPS_API_KEY repository variable" >&2
+            exit 1
+          fi
+          # The comparison build above removed the notification listener locally.
+          # Restore the original full-media manifest before building the combined APK.
+          git checkout -- app/src/play/AndroidManifest.xml
+          ./gradlew assembleGmapNonalyticsPlayDebug --rerun-tasks --stacktrace
+          apk=$(find app/build/outputs/apk/gmap -name '*.apk' -path '*/debug/*' -print -quit)
+          test -n "$apk"
+          mkdir -p dist-maps
+          cp "$apk" dist-maps/Jarvis-Drive-0.7.0-full-media-google-maps.apk
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          AAPT=$(find "$SDK_ROOT/build-tools" -type f -name aapt -print | sort -V | tail -1)
+          "$AAPT" dump xmltree "$apk" AndroidManifest.xml > dist-maps/manifest-tree.txt
+          grep -q 'NotificationListenerServiceImpl' dist-maps/manifest-tree.txt
+          grep -q 'MapAppService' dist-maps/manifest-tree.txt
+          cd dist-maps
+          sha256sum Jarvis-Drive-0.7.0-full-media-google-maps.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ vars.GMAPS_API_KEY != '' }}
+        with:
+          name: Jarvis-Drive-0.7.0-full-media-google-maps
+          path: dist-maps/
+          if-no-files-found: error
+          retention-days: 14
